@@ -32,7 +32,11 @@ export function orderAgentChats(rows: SessionInfo[], order: AgentChatOrder | und
 }
 
 /** The arrangement a drag leaves: every chat of the agent in its new order, stamped no earlier than
- *  the latest of them was active (a gateway clock ahead of this one must not undo the drag). */
+ *  the latest of them was active (a gateway clock ahead of this one must not undo the drag). A row
+ *  with no timestamps (older backends can send one) has no activity to stamp by: letting its NaN in
+ *  would make the stamp NaN, which no chat can rise above and which persists as null. */
 export function arrangeAgentChats(rows: readonly SessionInfo[], now = Date.now()): AgentChatOrder {
-  return { at: Math.max(now, ...rows.map(activity)), ids: rows.map(row => sessionPinId(row)) }
+  const latest = rows.map(activity).filter(Number.isFinite)
+
+  return { at: Math.max(now, ...latest), ids: rows.map(row => sessionPinId(row)) }
 }

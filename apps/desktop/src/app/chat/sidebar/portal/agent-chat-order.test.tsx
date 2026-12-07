@@ -106,6 +106,22 @@ describe('orderAgentChats', () => {
 
     expect(ids(orderAgentChats(chats, order))).toEqual(ids(arranged))
   })
+
+  it('keeps the stamp finite when a chat has no timestamps, so newer chats still rise above it', () => {
+    // An older backend can send a row with neither last_active nor started_at.
+    const undated = { ...chat(4, 0), last_active: undefined, started_at: undefined } as unknown as SessionInfo
+    const order = arrangeAgentChats([chats[2], undated, chats[1]], 250_000)
+
+    expect(order.at).toBe(300_000)
+    expect(JSON.parse(JSON.stringify(order)).at).toBe(300_000)
+    // chat-0 (400s) was active after the drag and rises; the arranged chats keep their order.
+    expect(ids(orderAgentChats([chats[0], chats[1], chats[2], undated], order))).toEqual([
+      'chat-0',
+      'chat-2',
+      'chat-4',
+      'chat-1'
+    ])
+  })
 })
 
 describe('reordering a chat list', () => {
